@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tanulási Időzítő</title>
+
+  <!-- PWA & iOS Home Screen -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tanulás" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --ring-track: #1e293b;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.1);
+      --ring-track: #e2e8f0;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      transition: background 0.25s ease, color 0.25s ease;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      min-height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Mode selector */
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .mode-btn {
+      padding: 10px 6px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px var(--accent-soft);
+    }
+
+    /* Timer ring */
+    .timer-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: min(76vw, 290px);
+      height: min(76vw, 290px);
+      display: grid;
+      place-items: center;
+    }
+
+    .ring-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--ring-track);
+      stroke-width: 11;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 11;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease;
+    }
+
+    .timer-center {
+      position: absolute;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-display {
+      font-size: clamp(3rem, 13vw, 3.8rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .status-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Task input */
+    .task-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .task-input:focus {
+      border-color: var(--accent);
+    }
+
+    .task-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn-main {
+      height: 58px;
+      min-width: 164px;
+      padding: 0 28px;
+      border-radius: 18px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 22px var(--accent-soft);
+      transition: transform 0.12s ease, opacity 0.2s ease, background 0.3s ease;
+    }
+
+    .btn-main:active { transform: scale(0.96); }
+
+    .btn-secondary {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .btn-secondary:active { transform: scale(0.94); }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .preset-btn:active { transform: scale(0.96); }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .danger-link {
+      background: none;
+      border: none;
+      color: #ef4444;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Tanulási Időzítő</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="soundBtn" aria-label="Hang ki/be" title="Hangjelzés">
+          <svg id="soundIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" aria-label="Téma váltása" title="Sötét / Világos mód">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Beállítások" title="Beállítások">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="modes" role="tablist">
+      <button class="mode-btn active" data-mode="study">Tanulás</button>
+      <button class="mode-btn" data-mode="short">Rövid szünet</button>
+      <button class="mode-btn" data-mode="long">Hosszú szünet</button>
+    </div>
+
+    <main class="timer-section">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 240 240">
+          <circle class="ring-track" cx="120" cy="120" r="106"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="120" cy="120" r="106"></circle>
+        </svg>
+        <div class="timer-center">
+          <div class="time-display" id="timeDisplay">25:00</div>
+          <div class="status-label" id="statusLabel">Fókuszra kész</div>
+        </div>
+      </div>
+
+      <input
+        type="text"
+        class="task-input"
+        id="taskInput"
+        placeholder="Min dolgozol most? (pl. Elektromechanika)"
+        maxlength="60"
+      />
+
+      <div class="controls">
+        <button class="btn-secondary" id="resetBtn" aria-label="Újrakezdés" title="Újrakezdés">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+
+        <button class="btn-main" id="startBtn">Indítás</button>
+
+        <button class="btn-secondary" id="skipBtn" aria-label="Következő szakasz" title="Következő szakasz">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <line x1="19" y1="5" x2="19" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <section class="stats">
+      <div class="stat-card">
+        <span class="stat-value" id="sessionsStat">0</span>
+        <span class="stat-label">Mai fókusz blokk</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="minutesStat">0 perc</span>
+        <span class="stat-label">Mai tanulási idő</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Beállítások</span>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Bezárás">✕</button>
+      </div>
+
+      <div>
+        <div style="font-size:0.78rem;color:var(--text-muted);font-weight:600;margin-bottom:8px;">Gyors előbeállítások</div>
+        <div class="preset-row">
+          <button class="preset-btn" data-preset="25,5,15">25 / 5</button>
+          <button class="preset-btn" data-preset="50,10,20">50 / 10</button>
+          <button class="preset-btn" data-preset="15,3,10">15 / 3</button>
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <div class="field">
+          <label for="studyMin">Tanulás (p)</label>
+          <input type="number" id="studyMin" min="1" max="180" value="25" />
+        </div>
+        <div class="field">
+          <label for="shortMin">Rövid (p)</label>
+          <input type="number" id="shortMin" min="1" max="60" value="5" />
+        </div>
+        <div class="field">
+          <label for="longMin">Hosszú (p)</label>
+          <input type="number" id="longMin" min="1" max="90" value="15" />
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <span>Automatikus továbblépés</span>
+        <input type="checkbox" id="autoStartCheck" />
+      </label>
+
+      <button class="save-btn" id="saveSettingsBtn">Mentés</button>
+      <button class="danger-link" id="resetStatsBtn">Mai statisztika nullázása</button>
+    </div>
+  </div>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 106;
+    const MODE_META = {
+      study: { label: 'Fókuszban', idle: 'Fókuszra kész', accent: '#6366f1', soft: 'rgba(99, 102, 241, 0.22)' },
+      short: { label: 'Rövid szünet', idle: 'Szünetre kész', accent: '#10b981', soft: 'rgba(16, 185, 129, 0.22)' },
+      long:  { label: 'Hosszú szünet', idle: 'Pihenésre kész', accent: '#f59e0b', soft: 'rgba(245, 158, 11, 0.22)' }
+    };
+
+    const defaultSettings = { study: 25, short: 5, long: 15, sound: true, autoStart: false, theme: 'dark' };
+    let settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem('st_settings') || '{}') };
+
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+    let stats = JSON.parse(localStorage.getItem('st_stats') || 'null');
+    if (!stats || stats.date !== todayKey()) {
+      stats = { date: todayKey(), sessions: 0, minutes: 0 };
+    }
+
+    let currentMode = 'study';
+    let totalSeconds = settings.study * 60;
+    let remainingSeconds = totalSeconds;
+    let isRunning = false;
+    let endTimestamp = null;
+    let timerInterval = null;
+    let audioCtx = null;
+    let wakeLock = null;
+
+    // Elements
+    const ringProgress = document.getElementById('ringProgress');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const statusLabel = document.getElementById('statusLabel');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const taskInput = document.getElementById('taskInput');
+    const sessionsStat = document.getElementById('sessionsStat');
+    const minutesStat = document.getElementById('minutesStat');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const soundBtn = document.getElementById('soundBtn');
+    const soundIcon = document.getElementById('soundIcon');
+    const themeBtn = document.getElementById('themeBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const resetStatsBtn = document.getElementById('resetStatsBtn');
+    const studyMinInput = document.getElementById('studyMin');
+    const shortMinInput = document.getElementById('shortMin');
+    const longMinInput = document.getElementById('longMin');
+    const autoStartCheck = document.getElementById('autoStartCheck');
+    const themeColorMeta = document.getElementById('themeColorMeta');
+
+    ringProgress.style.strokeDasharray = CIRCUMFERENCE;
+    taskInput.value = localStorage.getItem('st_task') || '';
+
+    function saveSettings() {
+      localStorage.setItem('st_settings', JSON.stringify(settings));
+    }
+
+    function saveStats() {
+      stats.date = todayKey();
+      localStorage.setItem('st_stats', JSON.stringify(stats));
+      sessionsStat.textContent = stats.sessions;
+      minutesStat.textContent = `${stats.minutes} perc`;
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', settings.theme);
+      themeColorMeta.setAttribute('content', settings.theme === 'dark' ? '#0f172a' : '#f8fafc');
+    }
+
+    function applySoundIcon() {
+      soundIcon.innerHTML = settings.sound
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateDisplay() {
+      const formatted = formatTime(remainingSeconds);
+      timeDisplay.textContent = formatted;
+      document.title = isRunning ? `${formatted} • Tanulási Időzítő` : 'Tanulási Időzítő';
+      const progress = totalSeconds > 0 ? remainingSeconds / totalSeconds : 0;
+      ringProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+      statusLabel.textContent = isRunning ? MODE_META[currentMode].label : MODE_META[currentMode].idle;
+      startBtn.textContent = isRunning ? 'Szünet' : 'Indítás';
+    }
+
+    function setMode(mode) {
+      stopTimer();
+      currentMode = mode;
+      const meta = MODE_META[mode];
+      document.documentElement.style.setProperty('--accent', meta.accent);
+      document.documentElement.style.setProperty('--accent-soft', meta.soft);
+      modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+      totalSeconds = settings[mode] * 60;
+      remainingSeconds = totalSeconds;
+      updateDisplay();
+    }
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playChime() {
+      if (!settings.sound) return;
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const start = audioCtx.currentTime + i * 0.16;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.6);
+        });
+      } catch (_) {}
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (_) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function startTimer() {
+      unlockAudio();
+      isRunning = true;
+      endTimestamp = Date.now() + remainingSeconds * 1000;
+      requestWakeLock();
+      updateDisplay();
+      timerInterval = setInterval(tick, 250);
+    }
+
+    function stopTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      releaseWakeLock();
+      updateDisplay();
+    }
+
+    function tick() {
+      const left = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
+      if (left !== remainingSeconds) {
+        remainingSeconds = left;
+        updateDisplay();
+      }
+      if (left <= 0) {
+        completeSession();
+      }
+    }
+
+    function completeSession() {
+      stopTimer();
+      playChime();
+      if (currentMode === 'study') {
+        if (stats.date !== todayKey()) {
+          stats = { date: todayKey(), sessions: 0, minutes: 0 };
+        }
+        stats.sessions += 1;
+        stats.minutes += settings.study;
+        saveStats();
+        const nextMode = stats.sessions % 4 === 0 ? 'long' : 'short';
+        setMode(nextMode);
+      } else {
+        setMode('study');
+      }
+      if (settings.autoStart) startTimer();
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', () => (isRunning ? stopTimer() : startTimer()));
+    resetBtn.addEventListener('click', () => setMode(currentMode));
+    skipBtn.addEventListener('click', () => {
+      const next = currentMode === 'study' ? 'short' : 'study';
+      setMode(next);
+    });
+
+    modeBtns.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+
+    taskInput.addEventListener('input', () => {
+      localStorage.setItem('st_task', taskInput.value);
+    });
+
+    soundBtn.addEventListener('click', () => {
+      settings.sound = !settings.sound;
+      saveSettings();
+      applySoundIcon();
+    });
+
+    themeBtn.addEventListener('click', () => {
+      settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+      saveSettings();
+      applyTheme();
+    });
+
+    settingsBtn.addEventListener('click', () => {
+      studyMinInput.value = settings.study;
+      shortMinInput.value = settings.short;
+      longMinInput.value = settings.long;
+      autoStartCheck.checked = settings.autoStart;
+      modalBackdrop.classList.add('open');
+    });
+
+    closeModalBtn.addEventListener('click', () => modalBackdrop.classList.remove('open'));
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [s, sh, l] = btn.dataset.preset.split(',').map(Number);
+        studyMinInput.value = s;
+        shortMinInput.value = sh;
+        longMinInput.value = l;
+      });
+    });
+
+    saveSettingsBtn.addEventListener('click', () => {
+      settings.study = Math.max(1, Math.min(180, Number(studyMinInput.value) || 25));
+      settings.short = Math.max(1, Math.min(60, Number(shortMinInput.value) || 5));
+      settings.long = Math.max(1, Math.min(90, Number(longMinInput.value) || 15));
+      settings.autoStart = autoStartCheck.checked;
+      saveSettings();
+      modalBackdrop.classList.remove('open');
+      setMode(currentMode);
+    });
+
+    resetStatsBtn.addEventListener('click', () => {
+      stats = { date: todayKey(), sessions: 0, minutes: 0 };
+      saveStats();
+      modalBackdrop.classList.remove('open');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === taskInput || modalBackdrop.classList.contains('open')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        isRunning ? stopTimer() : startTimer();
+      } else if (e.key.toLowerCase() === 'r') {
+        setMode(currentMode);
+      }
+    });
+
+    // Register Service Worker for offline PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Init
+    applyTheme();
+    applySoundIcon();
+    saveStats();
+    setMode('study');
+  </script>
+</body>
+</html>
