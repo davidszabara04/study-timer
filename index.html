@@ -26,6 +26,7 @@
       --accent-soft: rgba(99, 102, 241, 0.16);
       --ring-track: #1e293b;
       --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --ok: #10b981;
     }
 
     [data-theme="light"] {
@@ -63,7 +64,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
+      gap: 16px;
     }
 
     /* Header */
@@ -106,10 +107,50 @@
       display: grid;
       place-items: center;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.2s ease;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .icon-btn.active-pill {
+      border-color: var(--ok);
+      color: var(--ok);
+      background: rgba(16, 185, 129, 0.12);
     }
 
     .icon-btn:active { transform: scale(0.94); }
+
+    /* Alarm Banner */
+    .alarm-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.92rem;
+      box-shadow: 0 8px 24px var(--accent-soft);
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    .alarm-banner.show { display: flex; }
+
+    .alarm-stop-btn {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: none;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
 
     /* Mode selector */
     .modes {
@@ -145,13 +186,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
     }
 
     .ring-wrap {
       position: relative;
-      width: min(76vw, 290px);
-      height: min(76vw, 290px);
+      width: min(74vw, 280px);
+      height: min(74vw, 280px);
       display: grid;
       place-items: center;
     }
@@ -194,12 +235,23 @@
     }
 
     .status-label {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.08em;
     }
+
+    .wake-badge {
+      font-size: 0.72rem;
+      color: var(--ok);
+      font-weight: 600;
+      min-height: 16px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .wake-badge.visible { opacity: 1; }
 
     /* Task input */
     .task-input {
@@ -215,13 +267,8 @@
       transition: border-color 0.2s ease;
     }
 
-    .task-input:focus {
-      border-color: var(--accent);
-    }
-
-    .task-input::placeholder {
-      color: var(--text-muted);
-    }
+    .task-input:focus { border-color: var(--accent); }
+    .task-input::placeholder { color: var(--text-muted); }
 
     /* Controls */
     .controls {
@@ -317,7 +364,9 @@
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
+      max-height: 88dvh;
+      overflow-y: auto;
     }
 
     .modal-header {
@@ -326,10 +375,7 @@
       justify-content: space-between;
     }
 
-    .modal-title {
-      font-size: 1.1rem;
-      font-weight: 700;
-    }
+    .modal-title { font-size: 1.1rem; font-weight: 700; }
 
     .preset-row {
       display: grid;
@@ -386,6 +432,25 @@
       justify-content: space-between;
       font-size: 0.92rem;
       font-weight: 500;
+      gap: 12px;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+
+    .secondary-action-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .save-btn {
@@ -419,6 +484,12 @@
         <span>Tanulási Időzítő</span>
       </div>
       <div class="header-actions">
+        <button class="icon-btn" id="wakeBtn" aria-label="Képernyő ébren tartása" title="Képernyő ébren tartása">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
         <button class="icon-btn" id="soundBtn" aria-label="Hang ki/be" title="Hangjelzés">
           <svg id="soundIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -441,6 +512,11 @@
       </div>
     </header>
 
+    <div class="alarm-banner" id="alarmBanner">
+      <span id="alarmText">Lejárt az időzítő!</span>
+      <button class="alarm-stop-btn" id="stopAlarmBtn">Leállítás</button>
+    </div>
+
     <div class="modes" role="tablist">
       <button class="mode-btn active" data-mode="study">Tanulás</button>
       <button class="mode-btn" data-mode="short">Rövid szünet</button>
@@ -456,6 +532,7 @@
         <div class="timer-center">
           <div class="time-display" id="timeDisplay">25:00</div>
           <div class="status-label" id="statusLabel">Fókuszra kész</div>
+          <div class="wake-badge" id="wakeBadge">● Képernyő ébren</div>
         </div>
       </div>
 
@@ -531,9 +608,17 @@
       </div>
 
       <label class="toggle-row">
+        <span>Képernyő ébren tartása futás közben</span>
+        <input type="checkbox" id="keepAwakeCheck" />
+      </label>
+
+      <label class="toggle-row">
         <span>Automatikus továbblépés</span>
         <input type="checkbox" id="autoStartCheck" />
       </label>
+
+      <button class="secondary-action-btn" id="testAlarmBtn">🔊 Hangjelzés tesztelése</button>
+      <button class="secondary-action-btn" id="notifPermBtn">🔔 Értesítések engedélyezése</button>
 
       <button class="save-btn" id="saveSettingsBtn">Mentés</button>
       <button class="danger-link" id="resetStatsBtn">Mai statisztika nullázása</button>
@@ -548,7 +633,15 @@
       long:  { label: 'Hosszú szünet', idle: 'Pihenésre kész', accent: '#f59e0b', soft: 'rgba(245, 158, 11, 0.22)' }
     };
 
-    const defaultSettings = { study: 25, short: 5, long: 15, sound: true, autoStart: false, theme: 'dark' };
+    const defaultSettings = {
+      study: 25,
+      short: 5,
+      long: 15,
+      sound: true,
+      autoStart: false,
+      keepAwake: true,
+      theme: 'dark'
+    };
     let settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem('st_settings') || '{}') };
 
     const todayKey = () => new Date().toISOString().slice(0, 10);
@@ -565,11 +658,14 @@
     let timerInterval = null;
     let audioCtx = null;
     let wakeLock = null;
+    let alarmInterval = null;
+    let alarmTimeouts = [];
 
     // Elements
     const ringProgress = document.getElementById('ringProgress');
     const timeDisplay = document.getElementById('timeDisplay');
     const statusLabel = document.getElementById('statusLabel');
+    const wakeBadge = document.getElementById('wakeBadge');
     const startBtn = document.getElementById('startBtn');
     const resetBtn = document.getElementById('resetBtn');
     const skipBtn = document.getElementById('skipBtn');
@@ -577,6 +673,7 @@
     const sessionsStat = document.getElementById('sessionsStat');
     const minutesStat = document.getElementById('minutesStat');
     const modeBtns = document.querySelectorAll('.mode-btn');
+    const wakeBtn = document.getElementById('wakeBtn');
     const soundBtn = document.getElementById('soundBtn');
     const soundIcon = document.getElementById('soundIcon');
     const themeBtn = document.getElementById('themeBtn');
@@ -585,11 +682,17 @@
     const closeModalBtn = document.getElementById('closeModalBtn');
     const saveSettingsBtn = document.getElementById('saveSettingsBtn');
     const resetStatsBtn = document.getElementById('resetStatsBtn');
+    const testAlarmBtn = document.getElementById('testAlarmBtn');
+    const notifPermBtn = document.getElementById('notifPermBtn');
     const studyMinInput = document.getElementById('studyMin');
     const shortMinInput = document.getElementById('shortMin');
     const longMinInput = document.getElementById('longMin');
     const autoStartCheck = document.getElementById('autoStartCheck');
+    const keepAwakeCheck = document.getElementById('keepAwakeCheck');
     const themeColorMeta = document.getElementById('themeColorMeta');
+    const alarmBanner = document.getElementById('alarmBanner');
+    const alarmText = document.getElementById('alarmText');
+    const stopAlarmBtn = document.getElementById('stopAlarmBtn');
 
     ringProgress.style.strokeDasharray = CIRCUMFERENCE;
     taskInput.value = localStorage.getItem('st_task') || '';
@@ -608,6 +711,11 @@
     function applyTheme() {
       document.documentElement.setAttribute('data-theme', settings.theme);
       themeColorMeta.setAttribute('content', settings.theme === 'dark' ? '#0f172a' : '#f8fafc');
+    }
+
+    function applyWakeUI() {
+      wakeBtn.classList.toggle('active-pill', settings.keepAwake);
+      wakeBadge.classList.toggle('visible', settings.keepAwake && isRunning && wakeLock !== null);
     }
 
     function applySoundIcon() {
@@ -630,6 +738,7 @@
       ringProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
       statusLabel.textContent = isRunning ? MODE_META[currentMode].label : MODE_META[currentMode].idle;
       startBtn.textContent = isRunning ? 'Szünet' : 'Indítás';
+      applyWakeUI();
     }
 
     function setMode(mode) {
@@ -644,6 +753,7 @@
       updateDisplay();
     }
 
+    /* ---- Loud, long multi-pulse alarm (Web Audio API) ---- */
     function unlockAudio() {
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -654,33 +764,128 @@
       }
     }
 
-    function playChime() {
+    function playAlarmBurst() {
       if (!settings.sound) return;
       try {
         unlockAudio();
         if (!audioCtx) return;
-        const notes = [523.25, 659.25, 783.99];
+        // Rich, loud 4-note ascending chime with triangle + sine harmonics
+        const notes = [880, 1108.73, 1318.51, 1760]; // A5, C#6, E6, A6
         notes.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
+          const start = audioCtx.currentTime + i * 0.14;
+
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          const start = audioCtx.currentTime + i * 0.16;
+
+          osc1.type = 'triangle';
+          osc1.frequency.value = freq;
+
+          osc2.type = 'sine';
+          osc2.frequency.value = freq * 2;
+
           gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
-          osc.connect(gain);
+          gain.gain.exponentialRampToValueAtTime(0.65, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.75);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
           gain.connect(audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + 0.6);
+
+          osc1.start(start);
+          osc2.start(start);
+          osc1.stop(start + 0.8);
+          osc2.stop(start + 0.8);
         });
+
+        if (navigator.vibrate) {
+          navigator.vibrate([250, 120, 250, 120, 400]);
+        }
       } catch (_) {}
     }
 
+    function startAlarm(message) {
+      stopAlarm();
+      alarmText.textContent = message || 'Lejárt az időzítő!';
+      alarmBanner.classList.add('show');
+
+      if (!settings.sound) return;
+      // Play 4 full bursts over ~5.6 seconds
+      playAlarmBurst();
+      let count = 1;
+      alarmInterval = setInterval(() => {
+        count += 1;
+        playAlarmBurst();
+        if (count >= 4) {
+          clearInterval(alarmInterval);
+          alarmInterval = null;
+        }
+      }, 1450);
+
+      // Auto-hide banner after 12s if user didn't tap Stop
+      const t = setTimeout(() => {
+        alarmBanner.classList.remove('show');
+      }, 12000);
+      alarmTimeouts.push(t);
+    }
+
+    function stopAlarm() {
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+      alarmTimeouts.forEach(clearTimeout);
+      alarmTimeouts = [];
+      alarmBanner.classList.remove('show');
+    }
+
+    /* ---- Notifications (works in iOS 16.4+ Home Screen PWAs & Desktop) ---- */
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        notifPermBtn.textContent = '🔔 Értesítés nem támogatott';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        notifPermBtn.textContent = '✅ Értesítések engedélyezve';
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        notifPermBtn.textContent = perm === 'granted'
+          ? '✅ Értesítések engedélyezve'
+          : '⚠️ Értesítések letiltva';
+      } catch (_) {}
+    }
+
+    function sendNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready.then((reg) => {
+            reg.showNotification(title, {
+              body,
+              icon: 'icon-192.png',
+              badge: 'icon-192.png',
+              vibrate: [250, 120, 250]
+            });
+          });
+        } else {
+          new Notification(title, { body, icon: 'icon-192.png' });
+        }
+      } catch (_) {}
+    }
+
+    /* ---- Screen Wake Lock ---- */
     async function requestWakeLock() {
+      if (!settings.keepAwake) return;
       try {
         if ('wakeLock' in navigator) {
           wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+            applyWakeUI();
+          });
+          applyWakeUI();
         }
       } catch (_) {}
     }
@@ -690,9 +895,22 @@
         wakeLock.release().catch(() => {});
         wakeLock = null;
       }
+      applyWakeUI();
     }
 
+    // Re-acquire Wake Lock and immediately sync timer when returning from background
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (isRunning) {
+          requestWakeLock();
+          tick();
+        }
+      }
+    });
+
+    /* ---- Timer Core ---- */
     function startTimer() {
+      stopAlarm();
       unlockAudio();
       isRunning = true;
       endTimestamp = Date.now() + remainingSeconds * 1000;
@@ -721,9 +939,10 @@
     }
 
     function completeSession() {
+      const finishedMode = currentMode;
       stopTimer();
-      playChime();
-      if (currentMode === 'study') {
+
+      if (finishedMode === 'study') {
         if (stats.date !== todayKey()) {
           stats = { date: todayKey(), sessions: 0, minutes: 0 };
         }
@@ -732,30 +951,47 @@
         saveStats();
         const nextMode = stats.sessions % 4 === 0 ? 'long' : 'short';
         setMode(nextMode);
+        startAlarm('Fókusz blokk kész! Jöhet a szünet.');
+        sendNotification('Tanulási Időzítő', 'Fókusz blokk kész! Jöhet a szünet.');
       } else {
         setMode('study');
+        startAlarm('Vége a szünetnek! Indulhat a tanulás.');
+        sendNotification('Tanulási Időzítő', 'Vége a szünetnek! Indulhat a tanulás.');
       }
+
       if (settings.autoStart) startTimer();
     }
 
-    // Event listeners
+    /* ---- Event Listeners ---- */
     startBtn.addEventListener('click', () => (isRunning ? stopTimer() : startTimer()));
-    resetBtn.addEventListener('click', () => setMode(currentMode));
+    resetBtn.addEventListener('click', () => { stopAlarm(); setMode(currentMode); });
     skipBtn.addEventListener('click', () => {
+      stopAlarm();
       const next = currentMode === 'study' ? 'short' : 'study';
       setMode(next);
     });
 
-    modeBtns.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+    stopAlarmBtn.addEventListener('click', stopAlarm);
+
+    modeBtns.forEach((btn) => btn.addEventListener('click', () => { stopAlarm(); setMode(btn.dataset.mode); }));
 
     taskInput.addEventListener('input', () => {
       localStorage.setItem('st_task', taskInput.value);
+    });
+
+    wakeBtn.addEventListener('click', () => {
+      settings.keepAwake = !settings.keepAwake;
+      saveSettings();
+      if (settings.keepAwake && isRunning) requestWakeLock();
+      else releaseWakeLock();
+      applyWakeUI();
     });
 
     soundBtn.addEventListener('click', () => {
       settings.sound = !settings.sound;
       saveSettings();
       applySoundIcon();
+      if (!settings.sound) stopAlarm();
     });
 
     themeBtn.addEventListener('click', () => {
@@ -769,6 +1005,10 @@
       shortMinInput.value = settings.short;
       longMinInput.value = settings.long;
       autoStartCheck.checked = settings.autoStart;
+      keepAwakeCheck.checked = settings.keepAwake;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        notifPermBtn.textContent = '✅ Értesítések engedélyezve';
+      }
       modalBackdrop.classList.add('open');
     });
 
@@ -786,11 +1026,18 @@
       });
     });
 
+    testAlarmBtn.addEventListener('click', () => {
+      startAlarm('Hangjelzés teszt (kb. 5 másodperc)');
+    });
+
+    notifPermBtn.addEventListener('click', requestNotificationPermission);
+
     saveSettingsBtn.addEventListener('click', () => {
       settings.study = Math.max(1, Math.min(180, Number(studyMinInput.value) || 25));
       settings.short = Math.max(1, Math.min(60, Number(shortMinInput.value) || 5));
       settings.long = Math.max(1, Math.min(90, Number(longMinInput.value) || 15));
       settings.autoStart = autoStartCheck.checked;
+      settings.keepAwake = keepAwakeCheck.checked;
       saveSettings();
       modalBackdrop.classList.remove('open');
       setMode(currentMode);
@@ -812,7 +1059,7 @@
       }
     });
 
-    // Register Service Worker for offline PWA
+    // Register Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -822,6 +1069,7 @@
     // Init
     applyTheme();
     applySoundIcon();
+    applyWakeUI();
     saveStats();
     setMode('study');
   </script>
